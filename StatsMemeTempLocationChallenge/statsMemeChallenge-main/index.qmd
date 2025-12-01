@@ -1,0 +1,486 @@
+---
+title: "Selection Bias & Missing Data Challenge - Part 2"
+subtitle: "Creating a Statistics Meme: Visualizing Selection Bias"
+format:
+  html: default
+execute:
+  echo: true
+  eval: true
+---
+
+# 🎨 Selection Bias & Missing Data Challenge - Part 2
+
+::: {.callout-important}
+## 📊 Challenge Requirements
+
+**Your Task:** Create a four-panel statistics meme demonstrating selection bias using your original image and stippled version from [Part 1](https://flyaflya.github.io/stippleChallenge/).
+
+**Prerequisites:** Completed [Part 1](https://flyaflya.github.io/stippleChallenge/) with:
+
+1. Your original image file
+2. Your stippled image (numpy array or R matrix)
+3. Image dimensions (height and width)
+
+**Deliverables:**
+
+1. Four-panel meme (1×4 or 2×2 layout) with labels: Reality, Your Model, Selection Bias, Estimate
+2. Code (Python or R) that generates the meme
+3. GitHub Pages site named "statsMemeChallenge" with your meme and explanation
+
+**Repository Information:**
+
+- **Source/Starter File:** Available in the main repository at [https://github.com/flyaflya/statsMemeChallenge](https://github.com/flyaflya/statsMemeChallenge)
+- **Challenge Read Online:** View the challenge instructions at [https://flyaflya.github.io/statsMemeChallenge](https://flyaflya.github.io/statsMemeChallenge)
+- **Your Submission:** Fork this challenge and create your GitHub Pages site at `https://[your-username].github.io/statsMemeChallenge/`
+:::
+
+## The Problem: Visualizing Selection Bias
+
+Selection bias occurs when observed data isn't representative of the population. Your meme will show:
+
+- **Reality**: Your original image (truth)
+- **Your Model**: Your stippled image (representation)
+- **Selection Bias**: A bold letter "S" (systematic missing data pattern)
+- **Estimate**: Stippled image with "S" mask applied (biased estimate)
+
+**Key Concept:** Images are simply matrices—2D arrays where each value represents a pixel (0.0 = black, 1.0 = white). Your stippled image is a matrix with black dots (data points) on a white background. Selection bias removes some of these pixels (data points) in a systematic pattern (the "S"), creating a biased estimate. You'll use image composition tools (matplotlib in Python, imager in R) to arrange these matrices into a memorable visualization.
+
+## Exemplar
+
+![Exemplar statistics meme showing the four-panel structure: Reality (original image), Your Model (stippled version), Selection Bias (letter S), and Estimate (masked stippled image)](statistics_meme.png)
+
+**Your Goal:** Recreate this structure using **your own** original and stippled images from [Part 1](https://flyaflya.github.io/stippleChallenge/).
+
+## Why This Matters
+
+This exercise is fundamentally about **walking AI through a process** to create valuable output. You're not just coding—you're collaborating with AI to transform abstract statistical concepts into a memorable visual artifact. The meme you create will serve as a mental anchor: whenever you think about selection bias in the future, you'll ask yourself: **"Does my sample match my population of interest?"** This visualization will stick with you for the rest of your life, making it easier to recognize and address selection bias in real-world data analysis.
+
+## Getting Started: Repository Setup 🚀
+
+::: {.callout-important}
+## 📁 Repository Setup Instructions
+
+**Step 1:** Fork the starter repository:
+
+- Navigate to [https://github.com/flyaflya/statsMemeChallenge](https://github.com/flyaflya/statsMemeChallenge)
+- Fork the repository to your GitHub account (this creates `https://github.com/[your-username]/statsMemeChallenge`)
+
+**Step 2:** Clone your forked repository locally using Cursor (or VS Code)
+
+**Step 3:** Set up GitHub Pages:
+
+- Go to your repository settings (click the "Settings" tab in your GitHub repository)
+- Scroll down to the "Pages" section in the left sidebar
+- Under "Source", select "Deploy from a branch"
+- Choose "main" branch and "/ (root)" folder
+- Click "Save"
+- Your site will be available at: `https://[your-username].github.io/statsMemeChallenge/`
+- **Note:** It may take a few minutes for the site to become available after enabling Pages
+
+**Step 4:** You're ready to start! Use the `index.qmd` file as your starting point.
+:::
+
+## Implementation Guide
+
+::: {.callout-important}
+## 📝 Code Visibility in Final HTML
+
+**Important:** When you create your final `index.qmd` file, use `echo: false` for all code chunks that generate the meme. The rendered HTML should show only the meme image and your explanation, not the code. The code should still be in the `.qmd` file (so it can be rendered), but it won't be displayed in the HTML output.
+:::
+
+### Step 1: Load Your Images
+
+::: {.panel-tabset}
+
+### Python
+
+```{python}
+#| label: load-images
+#| echo: false
+#| eval: true
+
+import numpy as np
+from PIL import Image
+import matplotlib.pyplot as plt
+
+# Load original image
+original_img = Image.open('fleischhacker copy.jpg')
+if original_img.mode != 'L':
+    original_img = original_img.convert('L')
+original_array = np.array(original_img, dtype=np.float32) / 255.0
+
+# Load stippled image (from Part 1 - see https://flyaflya.github.io/stippleChallenge/)
+stipple_img = Image.open('progressive_stippling copy.png')
+if stipple_img.mode != 'L':
+    stipple_img = stipple_img.convert('L')
+stipple_array = np.array(stipple_img, dtype=np.float32) / 255.0
+
+print(f"Original: {original_array.shape}, Stipple: {stipple_array.shape}")
+```
+
+:::
+
+### Step 2: Create the Block Letter "S"
+
+Create a matrix matching your image dimensions with a bold letter "S" rendered as black pixels on a white background.
+
+**Hints:**
+
+- Use image drawing libraries to render text (PIL/Pillow in Python, `magick` in R)
+- Create a white background matrix matching your image dimensions (height × width)
+- Render a bold letter "S" centered in the image (try 80-90% of image height for font size)
+- Convert the result to a matrix with values in [0, 1] range (0.0 = black, 1.0 = white)
+- The "S" should be clearly visible and fill most of the image space
+
+::: {.panel-tabset}
+
+### Python
+
+```{python}
+#| label: create-s-letter
+#| echo: false
+#| eval: true
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+def create_s_letter_matrix(height, width, font_size_ratio=0.85):
+    """
+    Create a matrix with a bold letter "S" rendered as black pixels on white background.
+    
+    Parameters
+    ----------
+    height : int
+        Image height in pixels
+    width : int
+        Image width in pixels
+    font_size_ratio : float
+        Font size as ratio of image height (default 0.85 = 85%)
+    
+    Returns
+    -------
+    s_matrix : np.ndarray
+        Matrix with values in [0, 1] where 0.0 = black, 1.0 = white
+    """
+    # Create white background image
+    img = Image.new('L', (width, height), color=255)  # 255 = white
+    
+    # Create drawing context
+    draw = ImageDraw.Draw(img)
+    
+    # Calculate font size (80-90% of image height)
+    font_size = int(height * font_size_ratio)
+    
+    # Try to load Arial Bold font, fallback to default bold font if not available
+    try:
+        # Try different possible paths for Arial Bold
+        font_paths = [
+            '/System/Library/Fonts/Supplemental/Arial Bold.ttf',  # macOS
+            '/Windows/Fonts/arialbd.ttf',  # Windows
+            '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',  # Linux
+        ]
+        font = None
+        for path in font_paths:
+            try:
+                font = ImageFont.truetype(path, font_size)
+                break
+            except:
+                continue
+        
+        # If no system font found, try to use default bold font
+        if font is None:
+            font = ImageFont.load_default()
+    except:
+        # Fallback to default font
+        font = ImageFont.load_default()
+    
+    # Get text bounding box to center it
+    text = "S"
+    bbox = draw.textbbox((0, 0), text, font=font)
+    text_width = bbox[2] - bbox[0]
+    text_height = bbox[3] - bbox[1]
+    
+    # Calculate position to center the text
+    x = (width - text_width) // 2 - bbox[0]
+    y = (height - text_height) // 2 - bbox[1]
+    
+    # Draw black "S" (0 = black in grayscale)
+    draw.text((x, y), text, fill=0, font=font)
+    
+    # Convert to numpy array and normalize to [0, 1]
+    # PIL uses 0-255, we want 0.0-1.0 where 0.0 = black, 1.0 = white
+    s_array = np.array(img, dtype=np.float32) / 255.0
+    
+    return s_array
+
+# Get dimensions from loaded images
+h, w = stipple_array.shape
+print(f"Image dimensions: {h} × {w}")
+
+# Create the "S" letter matrix
+s_matrix = create_s_letter_matrix(h, w, font_size_ratio=0.85)
+
+print(f"S matrix shape: {s_matrix.shape}")
+print(f"S matrix range: [{s_matrix.min():.3f}, {s_matrix.max():.3f}]")
+print(f"Black pixels (S): {(s_matrix < 0.5).sum()}")
+print(f"White pixels (background): {(s_matrix >= 0.5).sum()}")
+```
+
+:::
+
+### Step 3: Create the Masked Estimate
+
+Your stippled image is a matrix where black dots (0.0) represent data points and white (1.0) is background. The "S" matrix shows where selection bias occurs (black "S" = missing data). To create the masked estimate, remove stipple points (set to white) wherever the "S" is black.
+
+**Hints:**
+
+- Create a binary mask by thresholding the "S" image (e.g., pixels < 0.5 are part of the "S")
+- Apply the mask to your stippled image: where the "S" is black, set those pixels to white (1.0)
+- Where the "S" is white, keep the original stipple values
+- This creates the visual effect of "missing data" in the shape of the "S"
+- Use conditional assignment or boolean masking (e.g., `np.where()` in Python, `ifelse()` in R)
+
+::: {.panel-tabset}
+
+### Python
+
+```{python}
+#| label: create-masked-estimate
+#| echo: false
+#| eval: true
+
+import numpy as np
+
+def create_masked_estimate(stipple_array, s_matrix, threshold=0.5):
+    """
+    Create a masked estimate by removing stipple points where the "S" is black.
+    
+    Parameters
+    ----------
+    stipple_array : np.ndarray
+        Stippled image matrix (0.0 = black dots, 1.0 = white background)
+    s_matrix : np.ndarray
+        "S" letter matrix (0.0 = black "S", 1.0 = white background)
+    threshold : float
+        Threshold to determine what counts as part of the "S" (default 0.5)
+    
+    Returns
+    -------
+    masked_estimate : np.ndarray
+        Masked stippled image with stipples removed where "S" is black
+    """
+    # Create binary mask: True where "S" is black (selection bias region)
+    # Pixels < threshold are part of the "S"
+    mask = s_matrix < threshold
+    
+    # Apply mask: where "S" is black, set pixels to white (1.0)
+    # Where "S" is white, keep original stipple values
+    masked_estimate = np.where(mask, 1.0, stipple_array)
+    
+    return masked_estimate
+
+# Create the masked estimate
+masked_estimate = create_masked_estimate(stipple_array, s_matrix, threshold=0.5)
+
+print(f"Masked estimate shape: {masked_estimate.shape}")
+print(f"Masked estimate range: [{masked_estimate.min():.3f}, {masked_estimate.max():.3f}]")
+
+# Count removed stipples (points that were black in stipple but are now white in masked)
+removed_stipples = np.sum((stipple_array < 0.5) & (masked_estimate >= 0.5))
+total_stipples = np.sum(stipple_array < 0.5)
+print(f"Total stipples: {total_stipples}")
+print(f"Removed stipples (selection bias): {removed_stipples}")
+print(f"Remaining stipples: {total_stipples - removed_stipples}")
+```
+
+:::
+
+### Step 4: Assemble the Four-Panel Meme
+
+Use the image composition capabilities of matplotlib (Python) or imager (R) to arrange your four matrices as panels in a single figure.
+
+**Hints:**
+
+- Create a multi-panel layout (1×4 for horizontal, 2×2 for grid)
+- Display each matrix as a grayscale image: original, stippled, "S", and masked stippled
+- Add clear labels: "Reality", "Your Model", "Selection Bias", "Estimate"
+- Use minimal spacing between panels for a clean, professional look
+- Consider a light background color (like pink) to make panels stand out
+- Save with high DPI (150-300) for quality output
+- In Python: use `plt.subplots()` and `imshow()` for each panel
+- In R: use `par(mfrow = ...)` and `plot()` with imager's `as.cimg()` to convert matrices
+
+::: {.panel-tabset}
+
+### Python
+
+```{python}
+#| label: create-four-panel-meme
+#| echo: false
+#| eval: true
+#| fig-cap: "Four-panel statistics meme demonstrating selection bias"
+#| fig-width: 12
+#| fig-height: 6
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+def create_four_panel_meme(original_array, stipple_array, s_matrix, masked_estimate, 
+                           layout='horizontal', save_path='statistics_meme.png', dpi=200):
+    """
+    Create a four-panel meme showing: Reality, Your Model, Selection Bias, and Estimate.
+    
+    Parameters
+    ----------
+    original_array : np.ndarray
+        Original image matrix
+    stipple_array : np.ndarray
+        Stippled image matrix
+    s_matrix : np.ndarray
+        "S" letter matrix
+    masked_estimate : np.ndarray
+        Masked estimate matrix
+    layout : str
+        Layout type: 'horizontal' (1×4) or 'grid' (2×2)
+    save_path : str
+        Path to save the meme image
+    dpi : int
+        Resolution for saving (default 200)
+    
+    Returns
+    -------
+    fig : matplotlib.figure.Figure
+        The figure object
+    """
+    # Determine layout
+    if layout == 'horizontal':
+        fig, axes = plt.subplots(1, 4, figsize=(12, 6))
+        panels = [
+            (original_array, "Reality"),
+            (stipple_array, "Your Model"),
+            (s_matrix, "Selection Bias"),
+            (masked_estimate, "Estimate")
+        ]
+    else:  # grid layout (2×2)
+        fig, axes = plt.subplots(2, 2, figsize=(10, 10))
+        axes = axes.flatten()
+        panels = [
+            (original_array, "Reality"),
+            (stipple_array, "Your Model"),
+            (s_matrix, "Selection Bias"),
+            (masked_estimate, "Estimate")
+        ]
+    
+    # Set figure background to light pink
+    fig.patch.set_facecolor('#FFE5E5')
+    
+    # Display each panel
+    for ax, (matrix, label) in zip(axes, panels):
+        ax.imshow(matrix, cmap='gray', vmin=0, vmax=1)
+        ax.axis('off')
+        ax.set_title(label, fontsize=16, fontweight='bold', pad=10)
+    
+    # Minimize spacing between panels
+    plt.subplots_adjust(wspace=0, hspace=0)
+    plt.tight_layout(pad=0.5)
+    
+    # Save the meme
+    plt.savefig(save_path, dpi=dpi, bbox_inches='tight', facecolor=fig.get_facecolor())
+    print(f"Meme saved to: {save_path}")
+    
+    return fig
+
+# Determine layout based on image aspect ratio
+h, w = original_array.shape
+aspect_ratio = w / h
+
+# Use horizontal layout for wide images, grid for square/tall images
+if aspect_ratio > 1.2:
+    layout_choice = 'horizontal'
+else:
+    layout_choice = 'grid'
+
+print(f"Image aspect ratio: {aspect_ratio:.2f}")
+print(f"Using {layout_choice} layout")
+
+# Create the four-panel meme
+fig = create_four_panel_meme(
+    original_array, 
+    stipple_array, 
+    s_matrix, 
+    masked_estimate,
+    layout=layout_choice,
+    save_path='statistics_meme.png',
+    dpi=200
+)
+
+plt.show()
+```
+
+:::
+
+## Understanding Selection Bias Through This Meme
+
+This visualization demonstrates **selection bias**—a critical problem in statistics where the data we observe is not representative of the population we want to study.
+
+**How the Meme Works:**
+
+1. **Reality** (Panel 1): This is the truth—the complete, unbiased representation of your data. Every pixel contains information.
+
+2. **Your Model** (Panel 2): This represents your statistical model—a simplified representation of reality using stippled data points. While it captures the essential patterns, it's a reduced version of the full truth.
+
+3. **Selection Bias** (Panel 3): The bold letter "S" represents a **systematic pattern of missing data**. This isn't random missingness—it's a specific, non-random pattern that affects certain regions of your data more than others.
+
+4. **Estimate** (Panel 4): When selection bias is applied to your model, you get a **biased estimate**. Notice how the stippled dots are removed in the shape of the "S"—this represents data points that are systematically excluded from your analysis.
+
+**The Key Insight:** Selection bias occurs when the mechanism that determines which data points are observed (or missing) is related to the outcome you're trying to measure. In this meme, the "S" pattern shows that certain regions of your data are systematically excluded, leading to a distorted view of reality.
+
+**Real-World Example:** Imagine you're studying voter preferences, but you only survey people who answer their phones during business hours. This creates selection bias because you're systematically excluding people who work different schedules, potentially skewing your results toward certain demographics.
+
+**The Question to Ask:** "Does my sample match my population of interest?" If the answer is no—if certain groups are systematically underrepresented—you have selection bias, and your estimates may be misleading.
+
+## Tips for Success
+
+1. **Font Selection**: Use bold fonts (Arial Bold, DejaVu Sans Bold) for the "S"
+2. **Threshold Tuning**: Adjust `threshold` (typically 0.5) for clean mask edges
+3. **Spacing**: Minimize gaps between panels (`wspace=0`, `hspace=0`)
+4. **Background**: Light pink background helps panels stand out
+5. **Save Quality**: Use DPI 150-300 for crisp output
+6. **Layout Choice**: 1×4 for wide images, 2×2 for square/tall images
+
+## Submission Requirements
+
+**Important:** Your final GitHub Pages site should be a clean, professional presentation that focuses on the meme and explanation, not the code.
+
+**Repository Contents:**
+
+- [ ] `index.qmd` file with your code to generate the meme
+- [ ] Any supporting code files (Python `.py` files or R scripts) that your `index.qmd` references
+- [ ] Your original image and stippled image files (or `.npy`/`.rds` files) needed to generate the meme
+- [ ] Rendered HTML output (generated by rendering the `index.qmd` file)
+
+**HTML Output Requirements:**
+
+- [ ] **Code should NOT be visible** in the rendered HTML (use `echo: false` for code chunks that generate the meme)
+- [ ] The HTML should display **only the four-panel meme image**
+- [ ] Include a **brief explanation** of selection bias and how your meme demonstrates it
+- [ ] Professional, clean presentation suitable for sharing
+
+**Submission Checklist:**
+
+- [ ] All four panels: Reality, Your Model, Selection Bias, Estimate
+- [ ] Clear labels on each panel
+- [ ] Bold, properly-sized "S" letter
+- [ ] Masked estimate correctly removes stipples within "S"
+- [ ] Clean layout with minimal spacing
+- [ ] Code runs without errors and generates the meme
+- [ ] `index.qmd` file in repository with `echo: false` for meme generation code
+- [ ] Supporting code files (if any) included in repository
+- [ ] Document rendered to HTML successfully (meme generated, code hidden)
+- [ ] HTML files uploaded to your repository
+- [ ] GitHub Pages enabled and working
+- [ ] Site accessible at `https://[your-username].github.io/statsMemeChallenge/`
+- [ ] Final site shows only the meme and explanation (no visible code)
+- [ ] Brief explanation of selection bias included in HTML
+
+**Remember:** Create a memorable, educational visualization that helps others understand selection bias. This is about more than completing an assignment—it's about building a lasting understanding through creative collaboration with AI.
